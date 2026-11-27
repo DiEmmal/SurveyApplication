@@ -1,6 +1,6 @@
-import { BcryptAdapter } from "../../config/bcrypt.adapter.js";
+import { BcryptAdapter } from "../../../config/bcrypt.adapter.js";
 
-export class AuthService {
+export class HashService {
 
     constructor(
         //DI
@@ -14,5 +14,7 @@ export class AuthService {
     public comparePassword(password: string, hashedPassword: string): boolean {
         return this.hashAdapter.comparePassword(password, hashedPassword);
     }
+
+
 
 }

@@ -15,8 +15,8 @@ The API is served by default at `http://localhost:${ENVS.PORT}`.
 | `GET`  | `/api/survey`                 | Get all surveys.                |
 | `GET`  | `/api/survey/:id`              | Get a survey by its ID.         |
 | `GET`  | `/api/survey/questions/:id`    | Get the questions for a survey. |
-| `POST` | `/api/survey/create/:authorId` | Create a survey.                |
-| `POST` | `/api/survey/submit/:id`       | Submit a survey.                |
+| `POST` | `/api/survey/create/:authorId` | Create a survey (requires authentication). |
+| `POST` | `/api/survey/submit/:id`       | Submit a survey (requires authentication). |
 
 Examples:
 
@@ -60,4 +60,10 @@ Register request body:
 }
 ```
 
-The data is stored in a MongoDB database, and the password is hashed before being saved. The login endpoint checks the provided credentials against the stored data and returns a success message if they match.
+After a successful registration or login, the response includes a JWT valid for 10 hours. Send it as a bearer token when creating or submitting surveys:
+
+```text
+Authorization: Bearer <token>
+```
+
+The data is stored in a MongoDB database, and the password is hashed before being saved. The login endpoint checks the provided credentials against the stored data.

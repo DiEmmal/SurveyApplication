@@ -46,6 +46,10 @@ export class SurveyController {
         if (!req.body) return res.status(400).json({ message: "Request body is missing" });
         const authorId = Array.isArray(req.params.authorId) ? req.params.authorId[0] : req.params.authorId;
 
+        if (authorId !== req.body.user?.id) {
+            return res.status(403).json({ message: "Author ID must match the authenticated user" });
+        }
+
         const { dto, error } = CreateSurveyDto.create({ ...req.body, authorId });
 
         if (error) {

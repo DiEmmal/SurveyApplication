@@ -1,5 +1,7 @@
 import { Router } from "express";
 import { SurveyController } from "./controller.js";
+import { AuthMiddleware } from "../middlewares/auth.middleware.js";
+import { ENVS } from "../../config/envs.js";
 
 export class SurveysRoutes {
 
@@ -8,12 +10,14 @@ export class SurveysRoutes {
         const router = Router();
 
         const controller = new SurveyController();
+        const authMiddleware = new AuthMiddleware(ENVS.JWT_SECRET);
+        const validateToken = authMiddleware.validateToken.bind(authMiddleware);
 
         router.get("/", controller.getSurveys);
         router.get("/questions/:id", controller.getSurveyQuestions);
         router.get("/:id", controller.getSurveyById);
-        router.post("/create/:authorId", controller.createSurvey);
-        router.post("/submit/:id", controller.submitSurvey);
+        router.post("/create/:authorId", validateToken, controller.createSurvey);
+        router.post("/submit/:id", validateToken, controller.submitSurvey);
 
         return router;
 
