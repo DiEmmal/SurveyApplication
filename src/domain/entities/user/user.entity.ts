@@ -1,12 +1,5 @@
-import { UUIDAdapter } from "../../config/uuid.adapter.js";
-import type { RegisterUserDto } from "../dtos/auth/register-user.dto.js";
-
-export interface CreateUser {
-    email: string;
-    password: string;
-    name: string;
-    id: string;
-}
+import { UUIDAdapter } from "../../../config/uuid.adapter.js";
+import type { RegisterUserDto } from "../../dtos/auth/register-user.dto.js";
 
 export class UserEntity {
 

@@ -1,15 +1,15 @@
 import type { Request, Response } from "express";
 import { HashService } from "../../infrastructure/services/auth/hash.service.js";
-import { UserEntity } from "../../domain/entities/user.entity.js";
 import { RegisterUserDto } from "../../domain/dtos/auth/register-user.dto.js";
 import { LoginUserDto } from "../../domain/dtos/auth/login-user.dto.js";
-import { UserModel } from "../../infrastructure/data/mongo/models/users.model.js";
 import { JwtService } from "../../infrastructure/services/auth/jwt.service.js";
 import { ENVS } from "../../config/envs.js";
+import type { UserRepository } from "../../domain/repositories/users.repository.js";
 
 export class AuthController {
 
     constructor(
+        private readonly repository: UserRepository,
         private readonly authService = new HashService(),
         private readonly jwtService = new JwtService()
     ) { }
@@ -25,7 +25,7 @@ export class AuthController {
 
         if (!email || !password) return res.status(400).json({ message: "Email and password are required" });
 
-        const user = await UserModel.findOne({ email });
+        const user = await this.repository.loginUser(email);
 
         if (!user) return res.status(401).json({ message: "Invalid email or password" });
 
@@ -42,7 +42,7 @@ export class AuthController {
     public register = async (req: Request, res: Response) => {
         if (!req.body) return res.status(400).json({ message: "Request body is missing" });
 
-        let { dto, error } = RegisterUserDto.create(req.body);
+        const { dto, error } = RegisterUserDto.create(req.body);
 
         if (error) return res.status(400).json({ message: error });
 
@@ -50,14 +50,28 @@ export class AuthController {
 
         if (!email || !password || !name) return res.status(400).json({ message: "Email, password, and name are required" });
 
-        const user = await UserModel.findOne({ email });
+        const hashedPasswordDto = RegisterUserDto.create({
+            email,
+            password: this.authService.hashPassword(password),
+            name
+        });
 
-        if (user) return res.status(400).json({ message: "User already exists" });
+        if (hashedPasswordDto.error) {
+            return res.status(400).json({ message: hashedPasswordDto.error });
+        }
 
-        const newUser = new UserEntity({ email, password: this.authService.hashPassword(password), name });
-        await UserModel.create(newUser);
+        let newUser;
+        try {
+            newUser = await this.repository.createUser(hashedPasswordDto.dto!);
+        } catch (error) {
+            if (error instanceof Error && error.message === "User already exists") {
+                return res.status(400).json({ message: error.message });
+            }
 
-        const token = this.jwtService.generateJWT({ email: newUser.email }, ENVS.JWT_SECRET, 10 * 60 * 60);
+            throw error;
+        }
+
+        const token = this.jwtService.generateJWT({ email }, ENVS.JWT_SECRET, 10 * 60 * 60);
 
         res.json({ message: `User registered successfully, welcome ${newUser.name}`, token });
     }
