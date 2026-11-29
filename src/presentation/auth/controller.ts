@@ -5,6 +5,7 @@ import { LoginUserDto } from "../../domain/dtos/auth/login-user.dto.js";
 import { JwtService } from "../../infrastructure/services/auth/jwt.service.js";
 import { ENVS } from "../../config/envs.js";
 import type { UserRepository } from "../../domain/repositories/users.repository.js";
+import type { PublicUser } from "../../domain/entities/user/interfaces/PublicUser.js";
 
 export class AuthController {
 
@@ -32,7 +33,7 @@ export class AuthController {
         if (this.authService.comparePassword(password, user.passwordHash)) {
             const token = this.jwtService.generateJWT({ email: user.email }, ENVS.JWT_SECRET, 10 * 60 * 60);
 
-            return res.status(200).json({ message: `User logged in successfully, hello again ${user.name}`, token });
+            return res.status(200).json({ message: `User logged in successfully, hello again ${user.name}`, token, user });
         } else {
             return res.status(401).json({ message: "Invalid email or password" });
         }
@@ -60,7 +61,7 @@ export class AuthController {
             return res.status(400).json({ message: hashedPasswordDto.error });
         }
 
-        let newUser;
+        let newUser: undefined | PublicUser;
         try {
             newUser = await this.repository.createUser(hashedPasswordDto.dto!);
         } catch (error) {
@@ -73,7 +74,7 @@ export class AuthController {
 
         const token = this.jwtService.generateJWT({ email }, ENVS.JWT_SECRET, 10 * 60 * 60);
 
-        res.json({ message: `User registered successfully, welcome ${newUser.name}`, token });
+        res.json({ message: `User registered successfully, welcome ${newUser.name}`, token, user: newUser });
     }
 
 }

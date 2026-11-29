@@ -45,9 +45,10 @@ export class CreateSurveyDto {
                 typeof question.type !== "string" ||
                 question.id.trim() === "" ||
                 question.questionHeader.trim() === "" ||
-                question.type.trim() === ""
+                question.type.trim() === "" ||
+                question.type !== "text"
             ) {
-                return { error: "Each question must have an id, questionHeader, and type" };
+                return { error: "Each question must have an id, questionHeader, and correct type" };
             }
         }
 
