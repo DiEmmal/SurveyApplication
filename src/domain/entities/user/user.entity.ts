@@ -15,4 +15,14 @@ export class UserEntity {
         this.id = UUIDAdapter.generateUUID();
     }
 
+    static fromObject(obj: any): UserEntity {
+        const user = new UserEntity({
+            email: obj.email,
+            password: obj.password,
+            name: obj.name
+        });
+        user.id = obj.id;
+        return user;
+    }
+
 }

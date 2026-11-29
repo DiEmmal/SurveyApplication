@@ -11,7 +11,7 @@ export class UserDatasourceImplMongo implements UserDatasource {
 
         try {
 
-            const users = await UserModel.find({ name: query });
+            const users = await UserModel.find({ name: query }).limit(20);
 
             if (!users) {
                 return [];
@@ -24,13 +24,14 @@ export class UserDatasourceImplMongo implements UserDatasource {
         }
 
     }
+    
     async createUser(dto: RegisterUserDto): Promise<PublicUser> {
 
         try {
 
             const newUser = new UserEntity(dto);
 
-            const userExists = await UserModel.findOne({ email: newUser.email });
+            const userExists = await this.findUserByEmail(newUser.email);
 
             if (userExists) {
                 throw new Error('User already exists');
@@ -51,11 +52,34 @@ export class UserDatasourceImplMongo implements UserDatasource {
         }
 
     }
+
+    private async findUserByEmail(email: string): Promise<UserEntity | null> {
+
+        try {
+
+            const user = await UserModel.findOne({ email });
+
+            if (!user) return null;
+
+            return UserEntity.fromObject(user);
+
+        } catch (error) {
+
+            if(error instanceof Error) {
+                throw error;
+            } else {
+                throw new Error('Error finding user by email');
+            }
+
+        }
+
+    }
+
     async loginUser(userEmail: string): Promise<UserCredentials | null> {
 
         try {
 
-            const user = await UserModel.findOne({ email: userEmail });
+            const user = await this.findUserByEmail(userEmail);
 
             if (!user) return null;
 
