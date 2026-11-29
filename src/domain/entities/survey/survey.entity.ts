@@ -20,4 +20,16 @@ export class SurveyEntity {
         this.createdAt = new Date();
     }
 
+    static fromObject(obj: any): SurveyEntity {
+        const survey = new SurveyEntity({
+            title: obj.title,
+            description: obj.description,
+            questions: obj.questions,
+            authorId: obj.authorId
+        });
+        survey.id = obj.id;
+        survey.createdAt = new Date(obj.createdAt);
+        return survey;
+    }
+
 }

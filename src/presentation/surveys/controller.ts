@@ -1,15 +1,18 @@
 import type { Request, Response } from "express";
 import { CreateSurveyDto } from "../../domain/dtos/survey/create.dto.js";
 import { SubmitSurveyDto } from "../../domain/dtos/survey/submit.dto.js";
-import { SurveyEntity } from "../../domain/entities/survey/survey.entity.js";
-import { SurveyModel } from "../../infrastructure/data/mongo/models/survey.model.js";
+import type { SurveyRepository } from "../../domain/repositories/surveys.repository.js";
 import { SurveyResponseModel } from "../../infrastructure/data/mongo/models/survey-response.model.js";
 
 export class SurveyController {
 
+    constructor(
+        private readonly repository: SurveyRepository,
+    ) { }
+
     public getSurveys = async (req: Request, res: Response) => {
 
-        const surveys = await SurveyModel.find();
+        const surveys = await this.repository.getSurveys();
 
         res.status(200).json({ surveys });
 
@@ -21,7 +24,7 @@ export class SurveyController {
 
         if (!surveyId) return res.status(400).json({ message: "Survey ID is required" });
 
-        const survey = await SurveyModel.findOne({ id: surveyId });
+        const survey = await this.repository.getSurveyById(surveyId);
 
         if (survey) {
             res.status(200).json(survey);
@@ -35,11 +38,11 @@ export class SurveyController {
 
         if (!surveyId) return res.status(400).json({ message: "Survey ID is required" });
 
-        const survey = await SurveyModel.findOne({ id: surveyId }).select({ _id: 0, questions: 1 });
+        const questions = await this.repository.getSurveyQuestions(surveyId);
 
-        if (!survey) return res.status(404).json({ message: "Survey not found" });
+        if (!questions) return res.status(404).json({ message: "Survey not found" });
 
-        res.status(200).json({ questions: survey.questions });
+        res.status(200).json({ questions });
     }
 
     public createSurvey = async (req: Request, res: Response) => {
@@ -58,8 +61,7 @@ export class SurveyController {
 
         if (!dto) return res.status(500).json({ message: "Error processing the request" });
 
-        const newSurvey = new SurveyEntity(dto);
-        await SurveyModel.create(newSurvey);
+        const newSurvey = await this.repository.createSurvey(dto);
 
         res.status(201).json({
             message: "Survey created successfully",
@@ -80,7 +82,7 @@ export class SurveyController {
         if (error) return res.status(400).json({ message: error });
         if (!dto) return res.status(500).json({ message: "Error processing the request" });
 
-        const survey = await SurveyModel.findOne({ id: surveyId });
+        const survey = await this.repository.getSurveyById(surveyId);
 
         if (!survey) return res.status(404).json({ message: "Survey not found" });
 
